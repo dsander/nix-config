@@ -48,6 +48,17 @@ Notes:
 - `make build TARGET=...` performs a real build of that flake output
 - building Linux targets from macOS may require a Linux builder, but `make check TARGET=...` should still work locally
 
+## Hermes Agent
+
+Sign in on each machine, then start Hermes:
+
+```bash
+hermes auth add openai-codex
+hermes
+```
+
+If offered your existing Codex CLI login, decline the import and sign in separately.
+
 
 ## Testing flake on a ubuntu VM
 

@@ -18,6 +18,12 @@
       inputs.nixpkgs.follows = "nixpkgs-unstable";
     };
 
+    hermes-agent = {
+      url = "github:NousResearch/hermes-agent/v0.23.0";
+      # Keep the release's tested nixpkgs/Python dependency set.
+      inputs.home-manager.follows = "home-manager";
+    };
+
     dracula-tuicr = {
       url = "github:dracula/tuicr/1b6ce673e64701a55c5f885b8bae5b7d24ef7571";
       flake = false;
@@ -50,6 +56,7 @@
     , herdr
     , fresh-editor
     , tuicr
+    , hermes-agent
     , dracula-tuicr
     , ...
     }:
@@ -146,7 +153,11 @@
       selectHostSpecs = kind: lib.filterAttrs (_: spec: spec.kind == kind) hostSpecs;
 
       hostImports = {
-        cli = [ ./home/profiles/cli.nix ];
+        cli = [
+          hermes-agent.homeManagerModules.default
+          ./home/programs/hermes.nix
+          ./home/profiles/cli.nix
+        ];
         guiBase = [ ./home/profiles/gui-base.nix ];
       };
 
