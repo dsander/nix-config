@@ -29,6 +29,7 @@ lib.unique (
     ffmpeg
     gitflow
     unstablePkgs.git-absorb
+    unstablePkgs.glab
     gnused
     just
     fastfetch
