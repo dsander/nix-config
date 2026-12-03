@@ -186,6 +186,7 @@ in
       "zed"
       "transnomino"
       "utm"
+      "vorssaint"
     ] ++ lib.optionals (stablePkgs.stdenv.hostPlatform.system == "aarch64-darwin") [
       "VirtualBuddy"
     ];
