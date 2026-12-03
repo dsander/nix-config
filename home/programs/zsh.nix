@@ -13,6 +13,13 @@
     autosuggestion.enable = true;
     enableCompletion = true;
     defaultKeymap = "emacs";
+    # Non-interactive ssh commands (e.g. mosh starting mosh-server) only read
+    # .zshenv, so put the Nix profile on PATH there on non-NixOS Linux hosts.
+    envExtra = lib.optionalString pkgs.stdenv.hostPlatform.isLinux ''
+      if [ -e '/nix/var/nix/profiles/default/etc/profile.d/nix-daemon.sh' ]; then
+        . '/nix/var/nix/profiles/default/etc/profile.d/nix-daemon.sh'
+      fi
+    '';
     # zprof.enable = true;
     history = {
       extended = true;
