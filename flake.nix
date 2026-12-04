@@ -29,11 +29,6 @@
       flake = false;
     };
 
-    fresh-editor = {
-      url = "github:sinelaw/fresh/v0.5.7";
-      inputs.nixpkgs.follows = "nixpkgs-unstable";
-    };
-
     home-manager = {
       url = "github:nix-community/home-manager/release-26.05";
       inputs.nixpkgs.follows = "nixpkgs";
@@ -54,7 +49,6 @@
     , vscode-server
     , atuin
     , herdr
-    , fresh-editor
     , tuicr
     , hermes-agent
     , dracula-tuicr
@@ -74,7 +68,6 @@
           tuicr-skill = "${tuicr}/skills/tuicr";
           tuicr-dracula-themes = "${dracula-tuicr}/themes";
         })
-        fresh-editor.overlays.default
       ];
 
       inputs = { inherit nix-darwin home-manager nixpkgs nixpkgs-unstable; };

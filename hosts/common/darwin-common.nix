@@ -80,14 +80,6 @@ in
       # "tailscale"
       "gnu-time"
       "libyaml"
-      {
-        name = "neovim";
-        link = false; # Dependency of neovide, we want to use neovim from nix
-      }
-      {
-        name = "tree-sitter";
-        link = false; # Dependency of neovide, we want to use neovim from nix
-      }
     ] ++ lib.optionals (stablePkgs.stdenv.hostPlatform.system == "aarch64-darwin") [
       "mactop"
     ];
@@ -160,7 +152,6 @@ in
       "macwhisper"
       "musicbrainz-picard"
       "nextcloud"
-      "neovide-app"
       "numi"
       # "osxfuse"
       "openscad"
@@ -185,13 +176,11 @@ in
       "raspberry-pi-imager"
       "zed"
       "transnomino"
-      "utm"
       "vorssaint"
     ] ++ lib.optionals (stablePkgs.stdenv.hostPlatform.system == "aarch64-darwin") [
       "VirtualBuddy"
     ];
     masApps = {
-      "Amphetamine" = 937984704;
       "Better Battery 2" = 1455789676;
       "DaisyDisk" = 411643860;
       "Discovery" = 1381004916;

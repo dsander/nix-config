@@ -12,7 +12,6 @@ lib.unique (
     unstablePkgs.lazydocker
     unstablePkgs.mcp-grafana
     unstablePkgs.herdr
-    fresh
     tuicr
 
     nodejs
