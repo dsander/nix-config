@@ -19,6 +19,12 @@
       if [ -e '/nix/var/nix/profiles/default/etc/profile.d/nix-daemon.sh' ]; then
         . '/nix/var/nix/profiles/default/etc/profile.d/nix-daemon.sh'
       fi
+      # Nix's ncurses only searches the Nix store, so a Nix-built zsh does not
+      # know terminal types installed by distro packages (e.g. Rex's xterm-rex
+      # in /usr/share/terminfo) and garbles line editing. The leading empty
+      # entry keeps ncurses' own directory; re-setting TERM reloads the entry.
+      export TERMINFO_DIRS="''${TERMINFO_DIRS:-}:/etc/terminfo:/lib/terminfo:/usr/share/terminfo"
+      export TERM="$TERM"
     '';
     # zprof.enable = true;
     history = {

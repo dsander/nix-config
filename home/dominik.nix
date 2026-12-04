@@ -13,6 +13,7 @@ in
     ./programs/claude.nix
     ./programs/clip.nix
     ./programs/devvm.nix
+    ./programs/rex.nix
     ./programs/tuicr.nix
   ];
   home.stateVersion = "25.11";

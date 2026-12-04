@@ -18,6 +18,12 @@
       inputs.nixpkgs.follows = "nixpkgs-unstable";
     };
 
+    # Prebuilt Rex release (CLI, server, terminfo) and its home-manager module.
+    rex = {
+      url = "https://pkgs.superlogical.com/rex/nix/stable.tar.gz";
+      inputs.nixpkgs.follows = "nixpkgs-unstable";
+    };
+
     hermes-agent = {
       url = "github:NousResearch/hermes-agent/v0.23.0";
       # Keep the release's tested nixpkgs/Python dependency set.
@@ -51,6 +57,7 @@
     , herdr
     , tuicr
     , hermes-agent
+    , rex
     , dracula-tuicr
     , ...
     }:
@@ -148,6 +155,7 @@
       hostImports = {
         cli = [
           hermes-agent.homeManagerModules.default
+          rex.homeManagerModules.default
           ./home/programs/hermes.nix
           ./home/profiles/cli.nix
         ];
@@ -158,6 +166,7 @@
         hostImports.cli
         ++ lib.optionals desktop hostImports.guiBase
         ++ lib.optionals (hostName == "megathron") [ ./home/hosts/megathron.nix ]
+        ++ lib.optionals (hostName == "dev-vm") [ ./home/hosts/dev-vm.nix ]
         ++ lib.optionals (platform == "wsl") [ ./home/platforms/wsl.nix ]
         ++ customModules;
 

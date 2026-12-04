@@ -1,6 +1,9 @@
 { ... }:
 
 {
+  # Rex server as a systemd user service (see ../programs/rex.nix).
+  services.rex.enable = true;
+
   # Zed must not open the RTX 5080 while it is available for VM passthrough.
   home.file.".local/bin/zeditor" = {
     source = ../config/zed/zeditor-intel;
