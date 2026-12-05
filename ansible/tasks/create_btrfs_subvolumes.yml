@@ -1,43 +1,168 @@
 ---
+# btrfs layout:
+# - Top-level subvolumes (siblings of @, mounted via fstab) for data that must not be part of
+#   root snapshots or rollbacks and is not backed up: /nix, docker and containerd storage.
+#   /var/lib/libvirt is top-level so VM state (disks, NVRAM, TPM) survives a root rollback;
+#   it is backed up separately.
+# - Nested subvolumes for per-user caches, which keeps them out of /home snapshots and backups.
+#
+# Paths that already contain data are never touched; migrating those is a manual step
+# (stop the service, snapshot or reflink-copy into the subvolume, add the fstab entry).
+
 - name: Check if root filesystem is btrfs
-  ansible.builtin.shell: |
-    df --output=fstype / | tail -1
+  ansible.builtin.command: findmnt -no FSTYPE /
   register: root_fs_type
   changed_when: false
 
-- name: Create btrfs subvolumes
+- name: Create btrfs subvolume layout
+  when: root_fs_type.stdout == "btrfs"
   vars:
-    btrfs_subvolume_paths:
-      - /nix
-      - /var/lib/docker
-      - /var/lib/libvirt
+    btrfs_toplevel_mount: /run/btrfs-toplevel
+    btrfs_mount_options: "defaults,noatime,compress=zstd,commit=120"
+    btrfs_toplevel_subvolumes:
+      - { name: "@nix", path: /nix, mode: "0755" }
+      - { name: "@docker", path: /var/lib/docker, mode: "0710" }
+      - { name: "@containerd", path: /var/lib/containerd, mode: "0700" }
+      - { name: "@libvirt", path: /var/lib/libvirt, mode: "0755" }
+    btrfs_nested_subvolumes:
+      - "{{ ansible_facts['env']['HOME'] }}/.cache"
   block:
-    - name: Ensure parent directories exist for all subvolume paths
-      ansible.builtin.file:
-        path: "{{ item | dirname }}"
-        state: directory
-        mode: '0755'
-      become: true
-      loop: "{{ btrfs_subvolume_paths }}"
-      when: (item | dirname) != "/"
+    - name: Determine the btrfs device backing /
+      ansible.builtin.command: findmnt -nvo SOURCE /
+      register: btrfs_device
+      changed_when: false
 
-    - name: Check if paths are already btrfs subvolumes
-      ansible.builtin.shell: |
-        btrfs subvolume show "{{ item }}" 2>/dev/null | grep -q "{{ item }}"
-      register: subvolume_checks
+    - name: Check which top-level subvolumes are already mounted
+      ansible.builtin.command: findmnt -no FSROOT {{ item.path }}
+      register: btrfs_mount_checks
+      loop: "{{ btrfs_toplevel_subvolumes }}"
+      loop_control:
+        label: "{{ item.path }}"
       changed_when: false
       failed_when: false
-      loop: "{{ btrfs_subvolume_paths }}"
-      become: true
 
-    - name: Create btrfs subvolumes if they don't exist
+    - name: Check whether unmounted paths already contain data
       ansible.builtin.shell: |
-        btrfs subvolume create "{{ item.item }}"
+        [ -d "{{ item.item.path }}" ] && find "{{ item.item.path }}" -mindepth 1 -maxdepth 1 -print -quit | grep -q . && echo has-data || echo empty
+      register: btrfs_content_checks
+      loop: "{{ btrfs_mount_checks.results }}"
+      loop_control:
+        label: "{{ item.item.path }}"
+      when: item.rc != 0 or item.stdout != "/" + item.item.name
+      changed_when: false
       become: true
-      loop: "{{ subvolume_checks.results }}"
-      when: item.rc != 0
 
-  when: root_fs_type.stdout == "btrfs"
+    - name: Collect subvolumes to create and paths to leave alone
+      ansible.builtin.set_fact:
+        btrfs_to_create: >-
+          {{ btrfs_content_checks.results
+             | selectattr('stdout', 'defined')
+             | selectattr('stdout', 'equalto', 'empty')
+             | map(attribute='item.item') | list }}
+        btrfs_needs_migration: >-
+          {{ btrfs_content_checks.results
+             | selectattr('stdout', 'defined')
+             | selectattr('stdout', 'equalto', 'has-data')
+             | map(attribute='item.item.path') | list }}
+
+    - name: Warn about paths that need a manual migration
+      ansible.builtin.debug:
+        msg: >-
+          {{ item }} contains data but is not a top-level btrfs subvolume mount.
+          Skipping it; migrate it manually.
+      loop: "{{ btrfs_needs_migration }}"
+
+    - name: Create missing top-level subvolumes and mount them
+      when: btrfs_to_create | length > 0
+      become: true
+      block:
+        - name: Mount the btrfs top level temporarily
+          ansible.builtin.shell: |
+            mkdir -p {{ btrfs_toplevel_mount }}
+            mountpoint -q {{ btrfs_toplevel_mount }} || mount -o subvolid=5 {{ btrfs_device.stdout }} {{ btrfs_toplevel_mount }}
+          changed_when: false
+
+        - name: Create top-level subvolumes
+          ansible.builtin.command: btrfs subvolume create {{ btrfs_toplevel_mount }}/{{ item.name }}
+          args:
+            creates: "{{ btrfs_toplevel_mount }}/{{ item.name }}"
+          loop: "{{ btrfs_to_create }}"
+          loop_control:
+            label: "{{ item.name }}"
+
+        - name: Ensure mountpoints exist
+          ansible.builtin.file:
+            path: "{{ item.path }}"
+            state: directory
+            mode: "{{ item.mode }}"
+          loop: "{{ btrfs_to_create }}"
+          loop_control:
+            label: "{{ item.path }}"
+
+        - name: Add fstab entries and mount the subvolumes
+          ansible.posix.mount:
+            src: "{{ btrfs_device.stdout }}"
+            path: "{{ item.path }}"
+            fstype: btrfs
+            opts: "subvol=/{{ item.name }},{{ btrfs_mount_options }}"
+            state: mounted
+          loop: "{{ btrfs_to_create }}"
+          loop_control:
+            label: "{{ item.path }}"
+
+        - name: Set mountpoint permissions on the mounted subvolumes
+          ansible.builtin.file:
+            path: "{{ item.path }}"
+            state: directory
+            mode: "{{ item.mode }}"
+          loop: "{{ btrfs_to_create }}"
+          loop_control:
+            label: "{{ item.path }}"
+
+      always:
+        - name: Unmount the btrfs top level
+          ansible.builtin.shell: |
+            if mountpoint -q {{ btrfs_toplevel_mount }}; then umount {{ btrfs_toplevel_mount }}; fi
+            rmdir {{ btrfs_toplevel_mount }} 2>/dev/null || true
+          changed_when: false
+
+    - name: Check whether the libvirt images directory exists
+      ansible.builtin.stat:
+        path: /var/lib/libvirt/images
+      register: libvirt_images_dir
+      become: true
+
+    - name: Create the libvirt images directory as nocow (only applies to new files)
+      ansible.builtin.shell: |
+        mkdir -p /var/lib/libvirt/images
+        chmod 0711 /var/lib/libvirt/images
+        chattr +C /var/lib/libvirt/images
+      when: not libvirt_images_dir.stat.exists
+      become: true
+
+    - name: Check nested user subvolumes
+      ansible.builtin.stat:
+        path: "{{ item }}"
+      register: btrfs_nested_checks
+      loop: "{{ btrfs_nested_subvolumes }}"
+
+    - name: Create missing nested user subvolumes
+      ansible.builtin.command: btrfs subvolume create {{ item.item }}
+      loop: "{{ btrfs_nested_checks.results }}"
+      loop_control:
+        label: "{{ item.item }}"
+      when: not item.stat.exists
+
+    - name: Warn about nested paths that exist but are not subvolumes
+      ansible.builtin.debug:
+        msg: >-
+          {{ item.item }} exists but is not a btrfs subvolume. Migrate it while logged out:
+          mv {{ item.item }} {{ item.item }}.old && btrfs subvolume create {{ item.item }} &&
+          cp -a --reflink=always {{ item.item }}.old/. {{ item.item }}/ && rm -rf {{ item.item }}.old
+      loop: "{{ btrfs_nested_checks.results }}"
+      loop_control:
+        label: "{{ item.item }}"
+      when: item.stat.exists and item.stat.inode != 256
 
 - name: Display message when root filesystem is not btrfs
   ansible.builtin.debug:
