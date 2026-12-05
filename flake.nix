@@ -6,7 +6,7 @@
 
     vscode-server.url = "github:nix-community/nixos-vscode-server";
 
-    atuin.url = "github:atuinsh/atuin/v18.24.4";
+    atuin.url = "github:atuinsh/atuin/v18.26.0";
 
     herdr = {
       url = "github:dsander/herdr/add-last-tab-command";
@@ -14,7 +14,7 @@
     };
 
     tuicr = {
-      url = "github:agavra/tuicr/v0.28.0";
+      url = "github:agavra/tuicr/v0.30.0";
       inputs.nixpkgs.follows = "nixpkgs-unstable";
     };
 
@@ -30,7 +30,7 @@
     };
 
     hermes-agent = {
-      url = "github:NousResearch/hermes-agent/v0.23.0";
+      url = "github:NousResearch/hermes-agent/v0.23.6";
       # Keep the release's tested nixpkgs/Python dependency set.
       inputs.home-manager.follows = "home-manager";
     };
