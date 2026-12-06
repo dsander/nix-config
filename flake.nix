@@ -18,6 +18,11 @@
       inputs.nixpkgs.follows = "nixpkgs-unstable";
     };
 
+    mise = {
+      url = "github:jdx/mise/v2026.12.3";
+      inputs.nixpkgs.follows = "nixpkgs-unstable";
+    };
+
     # Prebuilt Rex release (CLI, server, terminfo) and its home-manager module.
     rex = {
       url = "https://pkgs.superlogical.com/rex/nix/stable.tar.gz";
@@ -56,6 +61,7 @@
     , atuin
     , herdr
     , tuicr
+    , mise
     , hermes-agent
     , rex
     , dracula-tuicr
@@ -74,6 +80,9 @@
           # Claude Code skill + pane wrappers (tmux, zellij, herdr, cmux).
           tuicr-skill = "${tuicr}/skills/tuicr";
           tuicr-dracula-themes = "${dracula-tuicr}/themes";
+        })
+        (final: prev: {
+          mise = mise.packages.${prev.stdenv.hostPlatform.system}.default.overrideAttrs { doCheck = false; };
         })
       ];
 
