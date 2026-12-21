@@ -38,6 +38,11 @@
     - name: Include distribution-specific tasks when present
       include_tasks: "{{ playbook_dir }}/distributions/{{ distribution }}/main.yml"
 
+    - name: Enable Wake-on-LAN on the onboard Realtek NIC
+      include_tasks: tasks/wake_on_lan.yml
+      when: ansible_facts['hostname'] == 'megathron'
+      tags: wake_on_lan
+
     - name: Ensure openssh server is enabled and started
       ansible.builtin.systemd:
         name: "{{ item }}"

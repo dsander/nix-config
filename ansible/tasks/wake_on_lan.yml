@@ -1,0 +1,17 @@
+---
+- name: Install udev rule enabling Wake-on-LAN on the onboard NIC
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/data/udev/81-wol.rules"
+    dest: /etc/udev/rules.d/81-wol.rules
+    owner: root
+    group: root
+    mode: "0644"
+  register: wol_rule
+  become: true
+
+- name: Reload udev rules and re-apply them to network devices
+  ansible.builtin.shell: |
+    udevadm control --reload
+    udevadm trigger --subsystem-match=net --action=add
+  when: wol_rule.changed
+  become: true

@@ -1,0 +1,2 @@
+# Enable magic-packet Wake-on-LAN on the onboard Realtek RTL8125 (eno1)
+ACTION=="add", SUBSYSTEM=="net", ATTR{address}=="58:11:22:bc:15:3c", RUN+="/usr/bin/ethtool -s $name wol g"

@@ -6,6 +6,7 @@ arch_packages:
   - docker
   - docker-buildx
   - docker-compose
+  - ethtool
   - firefox
   - flatpak
   - ghostty
