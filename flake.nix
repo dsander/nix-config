@@ -264,10 +264,15 @@
                     username = username;
                     homeDirectory = homeDirectory;
                     packages =
-                      if systemOnePasswordCli then
-                        lib.remove unstablePkgs._1password-cli packageGroups.development
-                      else
-                        packageGroups.development;
+                      let
+                        # Provided by the distro instead. Nix's ffmpeg looks for the GPU
+                        # driver only in /run/opengl-driver/lib, so CUDA/NVENC fail on
+                        # non-NixOS desktops; the distro build finds the host driver.
+                        excluded =
+                          lib.optional systemOnePasswordCli unstablePkgs._1password-cli
+                          ++ lib.optional desktop stablePkgs.ffmpeg;
+                      in
+                      lib.subtractLists excluded packageGroups.development;
                   };
 
                   home.activation.make-zsh-default-shell = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
