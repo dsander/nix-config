@@ -38,6 +38,10 @@
     - name: Include distribution-specific tasks when present
       include_tasks: "{{ playbook_dir }}/distributions/{{ distribution }}/main.yml"
 
+    - name: Disable systemd-resolved mDNS so it does not fight avahi over the host name
+      include_tasks: tasks/disable_resolved_mdns.yml
+      tags: resolved_mdns
+
     - name: Enable Wake-on-LAN on the onboard Realtek NIC
       include_tasks: tasks/wake_on_lan.yml
       when: ansible_facts['hostname'] == 'megathron'

@@ -1,0 +1,37 @@
+---
+- name: Ensure systemd-resolved drop-in directory exists
+  ansible.builtin.file:
+    path: /etc/systemd/resolved.conf.d
+    state: directory
+    owner: root
+    group: root
+    mode: "0755"
+  become: true
+
+- name: Disable mDNS/LLMNR in systemd-resolved (avahi handles mDNS)
+  ansible.builtin.copy:
+    src: "{{ playbook_dir }}/data/systemd/10-no-mdns.conf"
+    dest: /etc/systemd/resolved.conf.d/10-no-mdns.conf
+    owner: root
+    group: root
+    mode: "0644"
+  register: resolved_no_mdns
+  become: true
+
+- name: Restart systemd-resolved and avahi-daemon to apply
+  ansible.builtin.systemd:
+    name: "{{ item }}"
+    state: restarted
+  loop:
+    - systemd-resolved
+    - avahi-daemon
+  when: resolved_no_mdns.changed
+  become: true
+
+- name: Resolve .local names via avahi (nss-mdns) since resolved no longer does mDNS
+  ansible.builtin.lineinfile:
+    path: /etc/nsswitch.conf
+    regexp: '^hosts:'
+    line: "hosts: mymachines mdns_minimal [NOTFOUND=return] resolve [!UNAVAIL=return] files myhostname dns"
+    backup: true
+  become: true
