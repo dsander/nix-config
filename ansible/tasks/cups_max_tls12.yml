@@ -1,0 +1,13 @@
+---
+# The Canon TS7400 aborts IPPS handshakes when the client offers TLS 1.3
+# instead of falling back, so CUPS cannot query it to build a driverless PPD.
+- name: Cap CUPS client TLS at 1.2
+  ansible.builtin.lineinfile:
+    path: /etc/cups/client.conf
+    regexp: '^SSLOptions'
+    line: "SSLOptions MaxTLS1.2"
+    create: true
+    owner: root
+    group: root
+    mode: "0644"
+  become: true

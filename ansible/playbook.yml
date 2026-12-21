@@ -42,6 +42,10 @@
       include_tasks: tasks/disable_resolved_mdns.yml
       tags: resolved_mdns
 
+    - name: Cap CUPS at TLS 1.2 so the Canon printer accepts IPPS
+      include_tasks: tasks/cups_max_tls12.yml
+      tags: cups
+
     - name: Enable Wake-on-LAN on the onboard Realtek NIC
       include_tasks: tasks/wake_on_lan.yml
       when: ansible_facts['hostname'] == 'megathron'
