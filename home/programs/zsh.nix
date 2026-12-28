@@ -61,6 +61,7 @@
       dokku = "bash ~/code/infrastructure/dokku/contrib/dokku_client.sh";
       lg = "lazygit";
       jjr = "jj log --no-pager --reversed";
+      tllm = "term-llm";
     };
 
     initContent =

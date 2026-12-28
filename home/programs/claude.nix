@@ -28,6 +28,9 @@ in
   home.sessionVariables.TUICR_PANE_DIRECTION = "down";
 
   home.shellAliases.claudep = "CLAUDE_CONFIG_DIR=$HOME/${profileDir} claude";
+  # term-llm picks up Claude Code credentials via CLAUDE_CONFIG_DIR too,
+  # so `tllmp` uses the work (Team) subscription, plain `term-llm` the personal one.
+  home.shellAliases.tllmp = "CLAUDE_CONFIG_DIR=$HOME/${profileDir} term-llm";
 
   home.file = lib.listToAttrs (map
     (name: lib.nameValuePair "${profileDir}/${name}" {
